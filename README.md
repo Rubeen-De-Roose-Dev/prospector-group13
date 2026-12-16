@@ -132,7 +132,7 @@ The design stays in memory until you choose "start over", or until 30 minutes pa
 
 Ansible is a tool that sets up machines over SSH, from files that describe the result. Prospector writes those files for you, for machines with Debian 13.
 
-It has six building blocks. Four of them you ask for, by writing what a host does in its label. The other two are always added, because every host needs them.
+It has eight building blocks. Six of them you ask for, by writing what a host does in its label. The other two are always added, because every host needs them.
 
 ### The blocks you ask for
 
@@ -142,6 +142,8 @@ It has six building blocks. Four of them you ask for, by writing what a host doe
 | **Database** (`database`) | `postgres database` | PostgreSQL is installed and listens on the host's own address. It accepts connections only from the hosts you drew as its clients. |
 | **Jump host** (`jump_host`) | `jump host` | The single entry point for the administrator. From this host you reach the other hosts over SSH, for the connections you drew. |
 | **Time server** (`time`) | `ntp time server` | chrony gives the time to the hosts you drew with an `ntp` connection, and those hosts follow it. All clocks then agree, which matters when you compare logs. |
+| **DNS server** (`dns`) | `DNS server` | BIND 9 answers for the zone `prospector.internal`, with a name for every host of the design. It answers the hosts you drew with a `dns` (UDP) or `dnstcp` (TCP) connection. Set the DNS server on the other hosts yourself. |
+| **File server** (`smb`) | `SMB file server` | Samba shares one read-only folder, called `prospector`, without a login. Only the hosts you drew with an `smb` connection can reach it. |
 
 One host can have more than one block. In the example, `admin01` is a jump host and a time server.
 
@@ -154,7 +156,7 @@ One host can have more than one block. In the example, `admin01` is a jump host 
 
 The model cannot leave out these two: code adds them, and code blocks a plan without them.
 
-**Use only these services in your design.** There is no block yet for others, such as DNS, DHCP or mail, and the model may then choose a block that does not fit. So read the blocks of each host before you approve the plan.
+**Use only these services in your design.** There is no block yet for others, such as DHCP or mail, and the model may then choose a block that does not fit. So read the blocks of each host before you approve the plan.
 
 ### The files you download
 
@@ -195,7 +197,7 @@ This is what Prospector expects from a design and from the network. It checks th
 | Limit | Value |
 |---|---|
 | Target system | Debian 13 only |
-| Services | Web server (nginx), database (PostgreSQL), jump host and time server (chrony). There is no block for others, such as DNS, DHCP or mail. |
+| Services | Web server (nginx), database (PostgreSQL), jump host, time server (chrony), DNS server (BIND 9) and file server (Samba). There is no block for others, such as DHCP or mail. |
 | Size of a design | At most 10 hosts, 4 networks and 40 connections. Mermaid: at most 80 lines and 4000 characters. Plain language: at most 1500 characters. |
 | Addresses | IPv4 only, and only private ranges: `10.0.0.0/8`, `172.16.0.0/12` or `192.168.0.0/16`. Networks may not overlap. |
 | Model calls | At most 2 per stage and 12 per design. After that, start over with a new design. |
@@ -218,7 +220,7 @@ flowchart LR
 
 - A network is `subgraph <id> [<Name> <network address>/<prefix>]`, closed with `end`. Networks may not nest or overlap, and must be private.
 - A host is `<name>[<name> <address> <what it runs>]`, inside its network. The node ID and the host name must be the same: lowercase letters and digits only. `[( ... )]` draws a database. The description may hold letters, digits, spaces and `, . -` only.
-- A connection is `<a> -- <service> --> <b>`: a may reach b on that service. The services are ssh, http, https, ntp and postgres; any other port is written `tcp/8080` or `udp/514`. One service and one direction per line.
+- A connection is `<a> -- <service> --> <b>`: a may reach b on that service. The services are ssh, http, https, ntp, postgres, dns, dnstcp, smb; any other port is written `tcp/8080` or `udp/514`. DNS uses `dns` for UDP/53 and `dnstcp` for TCP/53; the DNS building block publishes every drawn host under `prospector.internal`. Configure client resolvers separately to query the DNS host. SMB uses `smb` for TCP/445; the Samba block provides a read-only guest share named `prospector`, with SMB1 and NetBIOS disabled. The host firewall permits only drawn clients. One service and one direction per line.
 - `%%` starts a comment. At most 10 hosts, 4 networks, 40 connections, 80 lines and 4000 characters.
 - Every address must lie in a private range: `10.0.0.0/8`, `172.16.0.0/12` or `192.168.0.0/16`. Host names may not be `all`, `ungrouped`, `localhost` or the name of a building block.
 
