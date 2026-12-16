@@ -280,7 +280,7 @@ Change these in `.env`. Then run `docker rm -f prospector_group13` and repeat st
 
 When the container starts, it first asks a website for the current date and time, three times at most. It does not use the clock of your computer.
 
-- **During the pentest** (17 December 2026, 10:30 to 15:00) **or the oral exams** (19 to 22 January 2027): Prospector starts.
+- **During the pentest** (17 December 2026, 10:30 to 15:00, Belgian time): Prospector starts.
 - **At any other time, or without internet:** the container deletes its own source code and stops.
 
 **Never mount a folder of your own on `/app/src`:** when the window is closed, the container deletes everything in that folder.
